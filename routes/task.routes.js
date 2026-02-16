@@ -1,19 +1,17 @@
 // src/routes/task.routes.js
 import express from "express";
-import taskController from "../controllers/task.controller.js";
+import TaskController from "../controllers/task.controller.js";
 
 const router = express.Router();
 
 // GET all tasks
-router.get("/", taskController.getAll);
+router.get("/", TaskController.getAll);
 
-// GET single task by ID
-router.get("/:id", taskController.getById);
+// show task in calendar
+router.get("/calendar", TaskController.getCalendarTasks);
+
 
 // CREATE task
-router.post("/", taskController.create);
-
-// DELETE task by ID
-router.delete("/:id", taskController.delete);
+router.post("/", TaskController.create);
 
 export default router;

@@ -1,4 +1,5 @@
 // src/controllers/task.controller.js
+import { Op } from "sequelize";
 import sequelize from "../config/db.config.js";
 import db from "../models/index.js";
 
@@ -12,13 +13,15 @@ class TaskController {
       const limit = parseInt(req.query.limit) || 5;
       const offset = (page - 1) * limit;
 
+      console.log(`Fetching tasks: page=${page}, limit=${limit}, offset=${offset}`);
 
-      // findAndCountAll gives rows + total count
       const { count, rows } = await DataModel.findAndCountAll({
         limit: limit,
         offset: offset,
-        order: [['task_date', 'ASC']] // optional sorting
+        order: [['createdAt', 'DESC']]
       });
+
+      console.log(`Tasks found: ${rows.length}, Total count: ${count}`);
 
       res.json({
         data: rows,
@@ -34,19 +37,6 @@ class TaskController {
     }
   }
 
-  // GET task by ID
-  async getById(req, res) {
-    const { id } = req.params;
-    try {
-      const task = await DataModel.findByPk(id);
-      if (!task) {
-        return res.status(404).json({ message: "task not found" });
-      }
-      res.json(task);
-    } catch (err) {
-      res.status(500).json({ error: err.message });
-    }
-  }
 
   // CREATE new task
   async create(req, res) {
@@ -64,27 +54,30 @@ class TaskController {
     }
   }
 
-  // DELETE task by ID
-  async delete(req, res) {
-    const { id } = req.params;
-    console.log(id)
-    const transaction = await sequelize.transaction();
-    try {
-      const task = await DataModel.findByPk(id);
-      if (!task) {
-        await transaction.rollback();
-        return res.status(404).json({ message: "task not found" });
-      }
 
-      await task.destroy({ transaction });
-      await transaction.commit();
-      res.json({ message: "task deleted successfully" });
+  async getCalendarTasks(req, res) {
+    try {
+      const tasks = await DataModel.findAll({
+        attributes: ["id", "task_name", "description", "task_date"],
+        order: [["task_date", "ASC"]]
+      });
+
+      const calendar = {};
+      tasks.forEach(task => {
+        const date = task.task_date.toISOString().split('T')[0]; // yyyy-mm-dd
+        if (!calendar[date]) calendar[date] = [];
+        calendar[date].push(task);
+      });
+
+      res.json(calendar);
+
     } catch (err) {
-      await transaction.rollback();
       res.status(500).json({ error: err.message });
     }
   }
 }
+
+
 
 // Export an instance
 export default new TaskController();
